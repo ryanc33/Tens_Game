@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tens - Card Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        .setup-screen, .game-screen, .end-screen {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .setup-screen h1, .end-screen h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .setup-option {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .setup-option:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .setup-option label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .setup-option input, .setup-option select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .setup-option input:focus, .setup-option select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-option input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .game-screen {
+            display: none;
+            padding: 20px;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .info-item {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            gap: 20px;
+            min-height: 70vh;
+        }
+
+        .opponents-area {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 12px;
+        }
+
+        .opponent {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            min-width: 150px;
+        }
+
+        .opponent.active {
+            box-shadow: 0 0 0 3px #667eea;
+        }
+
+        .opponent-name {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .opponent-cards {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .center-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+        }
+
+        .discard-pile {
+            min-width: 120px;
+            min-height: 160px;
+            background: #f8f9fa;
+            border: 3px dashed #ddd;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .discard-pile.has-cards {
+            border-style: solid;
+            border-color: #667eea;
+            background: white;
+        }
+
+        .pile-label {
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .pile-count {
+            font-size: 0.9em;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        .player-area {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 -4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .player-section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .cards-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .card {
+            width: 80px;
+            height: 112px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            font-weight: 700;
+            font-size: 1.5em;
+            user-select: none;
+        }
+
+        .card:hover:not(.face-down):not(.disabled) {
+            transform: translateY(-10px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .card.selected {
+            transform: translateY(-15px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+            border-color: #667eea;
+            border-width: 3px;
+        }
+
+        .card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .card.face-down {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: default;
+        }
+
+        .card.red {
+            color: #dc3545;
+        }
+
+        .card.black {
+            color: #333;
+        }
+
+        .card-suit {
+            font-size: 0.6em;
+            margin-top: 4px;
+        }
+
+        .card-mini {
+            width: 40px;
+            height: 56px;
+            font-size: 0.8em;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn-action {
+            padding: 12px 30px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-play {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-play:hover:not(:disabled) {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-pickup {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-pickup:hover:not(:disabled) {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+
+        .btn-action:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .message {
+            text-align: center;
+            padding: 15px;
+            background: #e7f3ff;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: #0066cc;
+            border-left: 4px solid #0066cc;
+        }
+
+        .message.error {
+            background: #ffe7e7;
+            color: #cc0000;
+            border-left-color: #cc0000;
+        }
+
+        .message.success {
+            background: #e7ffe7;
+            color: #00cc00;
+            border-left-color: #00cc00;
+        }
+
+        .end-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .end-screen h2 {
+            color: #667eea;
+            margin: 20px 0;
+            font-size: 2em;
+        }
+
+        .results {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .result-item {
+            padding: 10px;
+            margin: 8px 0;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .feedback-section {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .feedback-section h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .feedback-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+        }
+
+        @media (max-width: 768px) {
+            .setup-screen, .game-screen, .end-screen {
+                padding: 15px;
+            }
+
+            .setup-screen h1, .end-screen h1 {
+                font-size: 1.8em;
+                margin-bottom: 20px;
+            }
+
+            .setup-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .card {
+                width: 50px;
+                height: 70px;
+                font-size: 1em;
+            }
+
+            .card-suit {
+                font-size: 0.5em;
+            }
+
+            .game-area {
+                gap: 10px;
+                min-height: auto;
+            }
+
+            .game-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .game-info {
+                justify-content: center;
+                font-size: 0.9em;
+            }
+
+            .info-item {
+                padding: 8px 12px;
+                font-size: 0.85em;
+            }
+
+            .opponents-area {
+                padding: 10px;
+                gap: 10px;
+            }
+
+            .opponent {
+                padding: 10px;
+                min-width: 100px;
+                font-size: 0.85em;
+            }
+
+            .center-area {
+                padding: 15px;
+                gap: 15px;
+                flex-wrap: wrap;
+            }
+
+            .discard-pile {
+                min-width: 80px;
+                min-height: 110px;
+                padding: 10px;
+            }
+
+            .pile-label {
+                font-size: 0.85em;
+            }
+
+            .player-area {
+                padding: 12px;
+            }
+
+            .section-title {
+                font-size: 0.95em;
+                margin-bottom: 8px;
+            }
+
+            .cards-container {
+                gap: 6px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .btn-action {
+                padding: 12px 20px;
+                font-size: 0.95em;
+                width: 100%;
+            }
+
+            .btn {
+                padding: 12px 30px;
+                font-size: 1em;
+                width: 100%;
+            }
+
+            #cumulativeScoresDisplay {
+                font-size: 0.9em;
+            }
+
+            #cumulativeScoresDisplay h3 {
+                font-size: 1.2em;
+            }
+
+            #pileHistory {
+                max-width: 100%;
+                max-height: 150px;
+                padding: 10px;
+                font-size: 0.85em;
+            }
+
+            .message {
+                padding: 12px;
+                font-size: 0.9em;
+            }
+
+            .feedback-section {
+                padding: 15px;
+                font-size: 0.9em;
+            }
+
+            .setup-option label {
+                font-size: 1em;
+            }
+
+            .setup-option input, .setup-option select {
+                padding: 10px;
+                font-size: 0.95em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .setup-screen h1, .end-screen h1 {
+                font-size: 1.5em;
+            }
+
+            .card {
+                width: 45px;
+                height: 63px;
+                font-size: 0.9em;
+            }
+
+            .game-info {
+                gap: 8px;
+            }
+
+            .info-item {
+                padding: 6px 10px;
+                font-size: 0.8em;
+            }
+
+            .opponent {
+                padding: 8px;
+                min-width: 90px;
+                font-size: 0.8em;
+            }
+
+            .discard-pile {
+                min-width: 70px;
+                min-height: 100px;
+            }
+
+            .player-section {
+                margin-bottom: 15px;
+            }
+
+            .cards-container {
+                gap: 5px;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Setup Screen -->
+        <div class="setup-screen" id="setupScreen">
+            <h1>🃏 Tens Card Game</h1>
+            <div class="setup-grid">
+                <div class="setup-option">
+                    <label for="numOpponents">Number of Opponents (3-8)</label>
+                    <input type="number" id="numOpponents" min="3" max="8" value="3">
+                </div>
+                <div class="setup-option">
+                    <label for="handSize">Starting Hand Size</label>
+                    <input type="number" id="handSize" min="6" max="20" value="12">
+                </div>
+                <div class="setup-option">
+                    <label for="numDecks">Number of Decks</label>
+                    <input type="number" id="numDecks" min="1" max="4" value="2">
+                </div>
+                <div class="setup-option">
+                    <label for="difficulty">AI Difficulty</label>
+                    <select id="difficulty">
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+                <div class="setup-option">
+                    <label class="checkbox-option">
+                        <input type="checkbox" id="enableFeedback" checked>
+                        <span>Enable Game Feedback</span>
+                    </label>
+                </div>
+            </div>
+            <button class="btn" onclick="startGame()">Start Game</button>
+            <div id="cumulativeScoresDisplay" style="margin-top: 30px;"></div>
+            <button class="btn" onclick="resetScores()" style="margin-top: 15px; background: #dc3545;">Reset All Scores</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div class="game-screen" id="gameScreen">
+            <div class="game-header">
+                <div class="game-info">
+                    <div class="info-item">Turn: <span id="currentTurn">Player</span></div>
+                    <div class="info-item">Pile: <span id="pileCount">0</span> cards</div>
+                </div>
+                <button class="btn" onclick="showSetup()">New Game</button>
+            </div>
+
+            <div id="messageArea"></div>
+
+            <div class="game-area">
+                <!-- Opponents Area -->
+                <div class="opponents-area" id="opponentsArea"></div>
+
+                <!-- Center Area -->
+                <div class="center-area">
+                    <div class="discard-pile" id="discardPile">
+                        <div class="pile-label">Discard Pile</div>
+                        <div id="topCard"></div>
+                        <div class="pile-count" id="pileInfo">Empty</div>
+                    </div>
+                    <div id="pileHistory" style="max-width: 300px; background: #f8f9fa; border-radius: 12px; padding: 15px; max-height: 200px; overflow-y: auto;">
+                        <div style="font-weight: 600; margin-bottom: 8px; color: #333;">Current Pile Plays:</div>
+                        <div id="pileHistoryContent" style="font-size: 0.9em; color: #666;">
+                            No plays yet
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Player Area -->
+                <div class="player-area">
+                    <div class="player-section">
+                        <div class="section-title">Your Hand (<span id="handCount">0</span> cards)</div>
+                        <div class="cards-container" id="playerHand"></div>
+                    </div>
+                    <div class="player-section">
+                        <div class="section-title">Face-Up Cards</div>
+                        <div class="cards-container" id="playerFaceUp"></div>
+                    </div>
+                    <div class="player-section">
+                        <div class="section-title">Face-Down Cards</div>
+                        <div class="cards-container" id="playerFaceDown"></div>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 8px; text-align: center;">
+                            <span style="color: #28a745;">●</span> Green = Exposed, click to select then play
+                            <span style="margin: 0 8px;">|</span>
+                            <span style="color: #ffc107;">●</span> Yellow = Exposed, not your turn
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn-action btn-play" id="playButton" onclick="playSelectedCards()">Play Cards</button>
+                        <button class="btn-action btn-pickup" id="pickupButton" onclick="pickupPile()">Pick Up Pile</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div class="end-screen" id="endScreen">
+            <h1>🎉 Game Over!</h1>
+            <h2 id="winnerText"></h2>
+            <div class="results" id="resultsArea"></div>
+            <div class="feedback-section hidden" id="feedbackArea">
+                <h3>📊 Game Feedback & Tips</h3>
+                <div id="feedbackContent"></div>
+            </div>
+            <button class="btn" onclick="showSetup()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            players: [],
+            currentPlayerIndex: 0,
+            discardPile: [],
+            pileHistory: [], // Track who played what in current pile
+            selectedCards: [],
+            difficulty: 'medium',
+            enableFeedback: true,
+            playerStats: {
+                turnsPlayed: 0,
+                pilesPickedUp: 0,
+                sweepsPerformed: 0,
+                tensPlayed: 0,
+                faceDownSuccess: 0,
+                faceDownFail: 0,
+                highCardsWasted: []
+            }
+        };
+
+        // Cumulative scores across games
+        let cumulativeScores = JSON.parse(localStorage.getItem('tensGameScores') || '{}');
+        let lastWinnerIndex = null; // Track who won last game to determine starting player
+
+        // Card definitions
+        const SUITS = ['♠', '♥', '♦', '♣'];
+        const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        const RANK_VALUES = { 'A': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13 };
+
+        function createDeck(numDecks) {
+            const deck = [];
+            for (let d = 0; d < numDecks; d++) {
+                for (let suit of SUITS) {
+                    for (let rank of RANKS) {
+                        deck.push({
+                            rank: rank,
+                            suit: suit,
+                            value: RANK_VALUES[rank],
+                            color: (suit === '♥' || suit === '♦') ? 'red' : 'black'
+                        });
+                    }
+                }
+            }
+            return shuffle(deck);
+        }
+
+        function shuffle(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function sortHand(hand) {
+            return hand.sort((a, b) => a.value - b.value);
+        }
+
+        function calculateCardPoints(card) {
+            if (card.rank === 'A') return 1;
+            if (card.rank === '10') return 50;
+            if (card.rank === 'J' || card.rank === 'Q' || card.rank === 'K') return 10;
+            return parseInt(card.rank);
+        }
+
+        function calculateHandScore(cards) {
+            return cards.reduce((sum, card) => sum + calculateCardPoints(card), 0);
+        }
+
+        function addToPileHistory(playerName, cards) {
+            const cardDesc = cards.map(c => c.rank + c.suit).join(', ');
+            gameState.pileHistory.push({
+                player: playerName,
+                cards: cardDesc,
+                count: cards.length
+            });
+        }
+
+        function startGame() {
+            const numOpponents = parseInt(document.getElementById('numOpponents').value);
+            const handSize = parseInt(document.getElementById('handSize').value);
+            const numDecks = parseInt(document.getElementById('numDecks').value);
+            const difficulty = document.getElementById('difficulty').value;
+            const enableFeedback = document.getElementById('enableFeedback').checked;
+
+            gameState.difficulty = difficulty;
+            gameState.enableFeedback = enableFeedback;
+            gameState.playerStats = {
+                turnsPlayed: 0,
+                pilesPickedUp: 0,
+                sweepsPerformed: 0,
+                tensPlayed: 0,
+                faceDownSuccess: 0,
+                faceDownFail: 0,
+                highCardsWasted: []
+            };
+
+            const deck = createDeck(numDecks);
+            gameState.players = [];
+            gameState.discardPile = [];
+            gameState.pileHistory = [];
+            gameState.selectedCards = [];
+            
+            // Set starting player: random for first game, last winner for subsequent games
+            if (lastWinnerIndex === null) {
+                gameState.currentPlayerIndex = Math.floor(Math.random() * (numOpponents + 1));
+            } else {
+                gameState.currentPlayerIndex = lastWinnerIndex;
+            }
+
+            // Create human player
+            gameState.players.push({
+                name: 'You',
+                isHuman: true,
+                hand: [],
+                faceUp: [],
+                faceDown: [],
+                faceDownExposed: [false, false, false, false], // Track which face-down cards are exposed
+                cardsRemaining: handSize + 8
+            });
+
+            // Create AI opponents
+            for (let i = 0; i < numOpponents; i++) {
+                gameState.players.push({
+                    name: `Player ${i + 2}`,
+                    isHuman: false,
+                    hand: [],
+                    faceUp: [],
+                    faceDown: [],
+                    faceDownExposed: [false, false, false, false],
+                    cardsRemaining: handSize + 8
+                });
+            }
+
+            // Deal cards
+            let deckIndex = 0;
+            for (let player of gameState.players) {
+                // Deal hand
+                for (let i = 0; i < handSize; i++) {
+                    player.hand.push(deck[deckIndex++]);
+                }
+                // Sort player's hand
+                if (player.isHuman) {
+                    sortHand(player.hand);
+                }
+                // Deal face-down
+                for (let i = 0; i < 4; i++) {
+                    player.faceDown.push(deck[deckIndex++]);
+                }
+                // Deal face-up
+                for (let i = 0; i < 4; i++) {
+                    player.faceUp.push(deck[deckIndex++]);
+                }
+            }
+
+            document.getElementById('setupScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            document.getElementById('endScreen').style.display = 'none';
+
+            const startingPlayer = gameState.players[gameState.currentPlayerIndex];
+            showMessage(`${startingPlayer.name} starts the game!`, 'info');
+
+            renderGame();
+            if (!gameState.players[gameState.currentPlayerIndex].isHuman) {
+                setTimeout(aiTurn, 1500);
+            }
+        }
+
+        function renderGame() {
+            renderOpponents();
+            renderPlayer();
+            renderDiscardPile();
+            updateGameInfo();
+        }
+
+        function renderOpponents() {
+            const container = document.getElementById('opponentsArea');
+            container.innerHTML = '';
+            
+            for (let i = 1; i < gameState.players.length; i++) {
+                const player = gameState.players[i];
+                const isActive = i === gameState.currentPlayerIndex;
+                
+                const opponentDiv = document.createElement('div');
+                opponentDiv.className = `opponent ${isActive ? 'active' : ''}`;
+                
+                const faceUpCount = player.faceUp.filter(c => c !== null).length;
+                const faceDownCount = player.faceDown.filter(c => c !== null).length;
+                const statusText = player.hand.length === 0 && faceUpCount === 0 ? 
+                    'Face-down cards only!' : '';
+                
+                opponentDiv.innerHTML = `
+                    <div class="opponent-name">${player.name} ${isActive ? '(Playing)' : ''}</div>
+                    <div style="font-size: 0.9em; color: #666;">
+                        Hand: ${player.hand.length} | 
+                        Up: ${faceUpCount} | 
+                        Down: ${faceDownCount}
+                    </div>
+                    <div style="color: #e74c3c; font-weight: 600; margin-top: 5px;">${statusText}</div>
+                    <div class="opponent-cards">
+                        ${renderMiniCards(player.hand.length)}
+                    </div>
+                `;
+                container.appendChild(opponentDiv);
+            }
+        }
+
+        function renderMiniCards(count) {
+            let html = '';
+            for (let i = 0; i < Math.min(count, 10); i++) {
+                html += '<div class="card card-mini face-down">🂠</div>';
+            }
+            if (count > 10) {
+                html += `<div style="font-size: 0.8em; color: #666;">+${count - 10}</div>`;
+            }
+            return html;
+        }
+
+        function renderPlayer() {
+            const player = gameState.players[0];
+            
+            // Render hand
+            const handContainer = document.getElementById('playerHand');
+            handContainer.innerHTML = '';
+            player.hand.forEach((card, index) => {
+                handContainer.appendChild(createCardElement(card, 'hand', index));
+            });
+            document.getElementById('handCount').textContent = player.hand.length;
+
+            // Render face-up
+            const faceUpContainer = document.getElementById('playerFaceUp');
+            faceUpContainer.innerHTML = '';
+            player.faceUp.forEach((card, index) => {
+                if (card !== null) {
+                    faceUpContainer.appendChild(createCardElement(card, 'faceUp', index));
+                }
+            });
+
+            // Render face-down
+            const faceDownContainer = document.getElementById('playerFaceDown');
+            faceDownContainer.innerHTML = '';
+            
+            player.faceDown.forEach((card, index) => {
+                if (card === null) return; // Skip already-played cards
+                
+                const cardEl = document.createElement('div');
+                const isExposed = player.faceDownExposed[index];
+                const canSelect = isExposed && gameState.currentPlayerIndex === 0;
+                
+                // Check if this face-down card is selected
+                const isSelected = gameState.selectedCards.some(
+                    sc => sc.zone === 'faceDown' && sc.index === index
+                );
+                
+                cardEl.className = 'card face-down';
+                if (isSelected) {
+                    cardEl.classList.add('selected');
+                }
+                cardEl.innerHTML = '🂠';
+                
+                if (isExposed && canSelect) {
+                    // Exposed and selectable
+                    cardEl.style.border = '3px solid #28a745';
+                    cardEl.style.cursor = 'pointer';
+                    cardEl.style.opacity = '1';
+                    cardEl.onclick = () => toggleCardSelection('faceDown', index);
+                } else if (isExposed) {
+                    // Exposed but not your turn
+                    cardEl.style.border = '3px solid #ffc107';
+                    cardEl.style.cursor = 'not-allowed';
+                    cardEl.style.opacity = '0.8';
+                } else {
+                    // Not exposed (face-up card still on top)
+                    cardEl.style.cursor = 'not-allowed';
+                    cardEl.style.opacity = '0.6';
+                }
+                
+                faceDownContainer.appendChild(cardEl);
+            });
+        }
+
+        function createCardElement(card, zone, index) {
+            const cardEl = document.createElement('div');
+            cardEl.className = `card ${card.color}`;
+            
+            const isSelected = gameState.selectedCards.some(
+                sc => sc.zone === zone && sc.index === index
+            );
+            if (isSelected) {
+                cardEl.classList.add('selected');
+            }
+
+            // Can select cards from hand anytime, or from face-up if no hand cards are selected
+            const canSelect = gameState.currentPlayerIndex === 0 && (zone === 'hand' || zone === 'faceUp');
+            
+            if (canSelect) {
+                cardEl.onclick = () => toggleCardSelection(zone, index);
+            } else {
+                cardEl.classList.add('disabled');
+            }
+
+            cardEl.innerHTML = `
+                ${card.rank}
+                <span class="card-suit">${card.suit}</span>
+            `;
+
+            return cardEl;
+        }
+
+        function renderDiscardPile() {
+            const pileDiv = document.getElementById('discardPile');
+            const topCardDiv = document.getElementById('topCard');
+            const pileInfo = document.getElementById('pileInfo');
+
+            if (gameState.discardPile.length === 0) {
+                pileDiv.classList.remove('has-cards');
+                topCardDiv.innerHTML = '';
+                if (gameState.currentPlayerIndex === 0) {
+                    pileInfo.innerHTML = '<span style="color: #28a745; font-weight: 600;">Play any card to start!</span>';
+                } else {
+                    pileInfo.textContent = 'Empty';
+                }
+            } else {
+                pileDiv.classList.add('has-cards');
+                const topCard = gameState.discardPile[gameState.discardPile.length - 1];
+                
+                // Count consecutive cards of same rank on top
+                let consecutiveCount = 1;
+                let consecutiveCards = [topCard];
+                for (let i = gameState.discardPile.length - 2; i >= 0; i--) {
+                    if (gameState.discardPile[i].rank === topCard.rank) {
+                        consecutiveCount++;
+                        consecutiveCards.unshift(gameState.discardPile[i]);
+                    } else {
+                        break;
+                    }
+                }
+                
+                // Show stacked cards visually (up to 4)
+                topCardDiv.innerHTML = '';
+                topCardDiv.style.position = 'relative';
+                topCardDiv.style.height = '112px';
+                
+                const displayCards = consecutiveCards.slice(-Math.min(4, consecutiveCount));
+                displayCards.forEach((card, idx) => {
+                    const cardDiv = document.createElement('div');
+                    cardDiv.className = `card ${card.color}`;
+                    cardDiv.style.position = 'absolute';
+                    cardDiv.style.left = `${idx * 5}px`;
+                    cardDiv.style.top = `${idx * 3}px`;
+                    cardDiv.style.pointerEvents = 'none';
+                    cardDiv.innerHTML = `
+                        ${card.rank}
+                        <span class="card-suit">${card.suit}</span>
+                    `;
+                    topCardDiv.appendChild(cardDiv);
+                });
+                
+                // Show count and how many more needed for sweep
+                if (consecutiveCount >= 2) {
+                    const neededForSweep = 4 - consecutiveCount;
+                    const sweepInfo = neededForSweep > 0 ? 
+                        ` <span style="color: #28a745;">(${neededForSweep} more for sweep!)</span>` : 
+                        ' <span style="color: #28a745; font-weight: 700;">(SWEEP READY!)</span>';
+                    pileInfo.innerHTML = `<strong style="color: #e74c3c;">${consecutiveCount}x ${topCard.rank}</strong>${sweepInfo}`;
+                } else {
+                    pileInfo.textContent = `Top: ${topCard.rank}`;
+                }
+            }
+            
+            renderPileHistory();
+        }
+
+        function renderPileHistory() {
+            const historyContent = document.getElementById('pileHistoryContent');
+            
+            if (gameState.pileHistory.length === 0) {
+                historyContent.innerHTML = '<div style="color: #999; font-style: italic;">No plays yet</div>';
+            } else {
+                historyContent.innerHTML = gameState.pileHistory.map(play => 
+                    `<div style="margin: 4px 0; padding: 4px; background: white; border-radius: 4px;">
+                        <strong>${play.player}:</strong> ${play.cards}
+                    </div>`
+                ).join('');
+            }
+        }
+
+        function updateGameInfo() {
+            const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+            document.getElementById('currentTurn').textContent = currentPlayer.name;
+            document.getElementById('pileCount').textContent = gameState.discardPile.length;
+        }
+
+        function toggleCardSelection(zone, index) {
+            const existingIndex = gameState.selectedCards.findIndex(
+                sc => sc.zone === zone && sc.index === index
+            );
+
+            if (existingIndex >= 0) {
+                gameState.selectedCards.splice(existingIndex, 1);
+            } else {
+                const player = gameState.players[0];
+                let card;
+                
+                if (zone === 'hand') {
+                    card = player.hand[index];
+                } else if (zone === 'faceUp') {
+                    card = player.faceUp[index];
+                } else if (zone === 'faceDown') {
+                    card = player.faceDown[index];
+                }
+                
+                // Check if we're mixing face-down with regular cards
+                if (gameState.selectedCards.length > 0) {
+                    const firstZone = gameState.selectedCards[0].zone;
+                    if ((firstZone === 'faceDown' && zone !== 'faceDown') || 
+                        (firstZone !== 'faceDown' && zone === 'faceDown')) {
+                        showMessage('Cannot mix face-down cards with other cards', 'error');
+                        return;
+                    }
+                }
+                
+                // Check if we're selecting a different rank (must be same rank) - only for non-face-down
+                if (gameState.selectedCards.length > 0 && zone !== 'faceDown') {
+                    const firstCard = gameState.selectedCards[0].card;
+                    if (firstCard.rank !== card.rank) {
+                        showMessage('You can only play cards of the same rank together', 'error');
+                        return;
+                    }
+                }
+
+                gameState.selectedCards.push({ zone, index, card });
+            }
+
+            renderPlayer();
+        }
+
+        function playSelectedCards() {
+            if (gameState.currentPlayerIndex !== 0) return;
+            if (gameState.selectedCards.length === 0) {
+                showMessage('Please select at least one card to play', 'error');
+                return;
+            }
+
+            const cards = gameState.selectedCards.map(sc => sc.card);
+            
+            // Check if we're playing face-down cards (special rules)
+            const hasFaceDown = gameState.selectedCards.some(sc => sc.zone === 'faceDown');
+            
+            if (hasFaceDown) {
+                // Face-down cards: flip and check if legal
+                const result = canPlayCards(cards);
+                const player = gameState.players[0];
+                
+                gameState.playerStats.turnsPlayed++;
+                
+                // Remove face-down cards
+                gameState.selectedCards.sort((a, b) => b.index - a.index);
+                for (let sc of gameState.selectedCards) {
+                    if (sc.zone === 'faceDown') {
+                        player.faceDown[sc.index] = null;
+                        player.faceDownExposed[sc.index] = false;
+                    }
+                }
+                
+                if (result.canPlay) {
+                    gameState.playerStats.faceDownSuccess++;
+                    gameState.discardPile.push(...cards);
+                    addToPileHistory('You', cards);
+                    gameState.selectedCards = [];
+                    showMessage(`Face-down card(s): ${cards.map(c => c.rank + c.suit).join(', ')} - Success!`, 'success');
+                    
+                    // Check for tens
+                    if (cards[0].rank === '10') {
+                        gameState.playerStats.tensPlayed++;
+                        gameState.playerStats.sweepsPerformed++;
+                        showMessage('10s sweep! The pile is cleared. Play again to start a new pile.', 'success');
+                        gameState.discardPile = [];
+                        gameState.pileHistory = [];
+                        renderGame();
+                        return;
+                    }
+                    
+                    // Check for four-of-a-kind sweep
+                    if (checkFourOfAKind()) {
+                        gameState.playerStats.sweepsPerformed++;
+                        showMessage('Four of a kind sweep! The pile is cleared. Play again to start a new pile.', 'success');
+                        gameState.discardPile = [];
+                        gameState.pileHistory = [];
+                        renderGame();
+                        return;
+                    }
+                    
+                    // Check for win
+                    if (checkWin(0)) {
+                        endGame(0);
+                        return;
+                    }
+                    
+                    nextTurn();
+                } else {
+                    gameState.playerStats.faceDownFail++;
+                    showMessage(`Face-down card(s): ${cards.map(c => c.rank + c.suit).join(', ')} - Too high! Picking up pile.`, 'error');
+                    player.hand.push(...cards);
+                    player.hand.push(...gameState.discardPile);
+                    sortHand(player.hand);
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    gameState.selectedCards = [];
+                    gameState.playerStats.pilesPickedUp++;
+                    nextTurn();
+                }
+                return;
+            }
+            
+            // Regular cards (hand or face-up)
+            const result = canPlayCards(cards);
+
+            if (result.canPlay) {
+                gameState.playerStats.turnsPlayed++;
+                
+                // Remove cards from player
+                const player = gameState.players[0];
+                gameState.selectedCards.sort((a, b) => b.index - a.index); // Sort descending to remove safely
+                
+                for (let sc of gameState.selectedCards) {
+                    if (sc.zone === 'hand') {
+                        player.hand.splice(sc.index, 1);
+                    } else if (sc.zone === 'faceUp') {
+                        // Mark the face-down card at this position as exposed
+                        player.faceDownExposed[sc.index] = true;
+                        // Remove the face-up card but keep index alignment by setting to null
+                        player.faceUp[sc.index] = null;
+                    }
+                }
+
+                // Add to discard pile
+                gameState.discardPile.push(...cards);
+                addToPileHistory('You', cards);
+                gameState.selectedCards = [];
+
+                // Check for tens
+                if (cards[0].rank === '10') {
+                    gameState.playerStats.tensPlayed++;
+                    gameState.playerStats.sweepsPerformed++;
+                    showMessage('10s sweep! The pile is cleared. Play again to start a new pile.', 'success');
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    renderGame();
+                    return;
+                }
+
+                // Check for four-of-a-kind sweep
+                if (checkFourOfAKind()) {
+                    gameState.playerStats.sweepsPerformed++;
+                    showMessage('Four of a kind sweep! The pile is cleared. Play again to start a new pile.', 'success');
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    renderGame();
+                    return;
+                }
+
+                // Check for win
+                if (checkWin(0)) {
+                    endGame(0);
+                    return;
+                }
+
+                nextTurn();
+            } else {
+                showMessage(result.reason, 'error');
+            }
+        }
+
+        function playFaceDown(index) {
+            if (gameState.currentPlayerIndex !== 0) return;
+            
+            const player = gameState.players[0];
+            
+            // Check if this specific face-down card is exposed
+            if (!player.faceDownExposed[index]) {
+                showMessage('This face-down card is not exposed yet', 'error');
+                return;
+            }
+
+            gameState.playerStats.turnsPlayed++;
+
+            const card = player.faceDown[index];
+            player.faceDown[index] = null; // Set to null instead of splice to maintain indices
+            player.faceDownExposed[index] = false;
+
+            const result = canPlayCards([card]);
+            
+            if (result.canPlay) {
+                gameState.playerStats.faceDownSuccess++;
+                gameState.discardPile.push(card);
+                showMessage(`Face-down card was ${card.rank}${card.suit} - Success!`, 'success');
+
+                // Check for ten sweep
+                if (card.rank === '10') {
+                    gameState.playerStats.tensPlayed++;
+                    gameState.playerStats.sweepsPerformed++;
+                    showMessage('10 sweep! The pile is cleared. Play again to start a new pile.', 'success');
+                    gameState.discardPile = [];
+                    renderGame();
+                    return;
+                }
+
+                // Check for four-of-a-kind
+                if (checkFourOfAKind()) {
+                    gameState.playerStats.sweepsPerformed++;
+                    showMessage('Four of a kind sweep! The pile is cleared. Play again to start a new pile.', 'success');
+                    gameState.discardPile = [];
+                    renderGame();
+                    return;
+                }
+
+                // Check for win
+                if (checkWin(0)) {
+                    endGame(0);
+                    return;
+                }
+
+                nextTurn();
+            } else {
+                gameState.playerStats.faceDownFail++;
+                showMessage(`Face-down card was ${card.rank}${card.suit} - Too high! Picking up pile.`, 'error');
+                player.hand.push(card);
+                player.hand.push(...gameState.discardPile);
+                sortHand(player.hand);
+                gameState.discardPile = [];
+                gameState.playerStats.pilesPickedUp++;
+                nextTurn();
+            }
+        }
+
+        function canPlayCards(cards) {
+            if (gameState.discardPile.length === 0) {
+                return { canPlay: true };
+            }
+
+            const topCard = gameState.discardPile[gameState.discardPile.length - 1];
+            const playCard = cards[0];
+
+            // 10s can always be played
+            if (playCard.rank === '10') {
+                return { canPlay: true };
+            }
+
+            // Must be same rank or lower
+            if (playCard.value <= topCard.value) {
+                return { canPlay: true };
+            }
+
+            return { 
+                canPlay: false, 
+                reason: `Cannot play ${playCard.rank} on ${topCard.rank} - too high!` 
+            };
+        }
+
+        function checkFourOfAKind() {
+            if (gameState.discardPile.length < 4) return false;
+            
+            const last4 = gameState.discardPile.slice(-4);
+            const firstRank = last4[0].rank;
+            
+            return last4.every(card => card.rank === firstRank);
+        }
+
+        function pickupPile() {
+            if (gameState.currentPlayerIndex !== 0) return;
+            if (gameState.discardPile.length === 0) {
+                showMessage('Pile is empty!', 'error');
+                return;
+            }
+
+            // Must play at least one card before picking up
+            if (gameState.selectedCards.length === 0) {
+                showMessage('Select card(s) to play before picking up the pile', 'error');
+                return;
+            }
+
+            gameState.playerStats.turnsPlayed++;
+            gameState.playerStats.pilesPickedUp++;
+
+            const player = gameState.players[0];
+            const cards = gameState.selectedCards.map(sc => sc.card);
+
+            // 1. Put the OLD pile into hand
+            player.hand.push(...gameState.discardPile);
+            sortHand(player.hand);
+            
+            // 2. Clear the old pile and history
+            gameState.discardPile = [];
+            gameState.pileHistory = [];
+
+            // 3. Remove selected cards from player
+            gameState.selectedCards.sort((a, b) => b.index - a.index);
+            for (let sc of gameState.selectedCards) {
+                if (sc.zone === 'hand') {
+                    player.hand.splice(sc.index, 1);
+                } else if (sc.zone === 'faceUp') {
+                    // Mark face-down as exposed and set face-up to null
+                    player.faceDownExposed[sc.index] = true;
+                    player.faceUp[sc.index] = null;
+                }
+            }
+
+            // 4. Selected cards start a NEW pile
+            gameState.discardPile.push(...cards);
+            addToPileHistory('You', cards);
+            gameState.selectedCards = [];
+
+            showMessage(`Picked up pile and played ${cards.length} card(s) to start new pile`, 'error');
+            nextTurn();
+        }
+
+        function nextTurn() {
+            gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length;
+            renderGame();
+            
+            if (!gameState.players[gameState.currentPlayerIndex].isHuman) {
+                setTimeout(aiTurn, 1000);
+            }
+        }
+
+        function aiTurn() {
+            const playerIndex = gameState.currentPlayerIndex;
+            const player = gameState.players[playerIndex];
+
+            // Determine which cards to play from
+            let availableCards = [];
+            let availableIndices = []; // Track original indices
+            let zone = '';
+
+            if (player.hand.length > 0) {
+                availableCards = player.hand;
+                availableIndices = player.hand.map((c, i) => i);
+                zone = 'hand';
+            } else if (player.faceUp.some(c => c !== null)) {
+                // Get non-null face-up cards with their original indices
+                player.faceUp.forEach((card, idx) => {
+                    if (card !== null) {
+                        availableCards.push(card);
+                        availableIndices.push(idx);
+                    }
+                });
+                zone = 'faceUp';
+            } else if (player.faceDown.some(c => c !== null) && player.faceDownExposed.some(e => e)) {
+                // Play exposed face-down cards (only when ALL face-up are gone)
+                playAiFaceDown(playerIndex);
+                return;
+            } else {
+                // Player is out of cards - shouldn't happen
+                nextTurn();
+                return;
+            }
+
+            const move = decideAiMove(availableCards, player);
+
+            // Safety check: If pile is empty, must play - cannot pick up nothing
+            if (gameState.discardPile.length === 0 && move.action === 'pickup') {
+                // This shouldn't happen, but if it does, play first card as fallback
+                move.action = 'play';
+                move.cards = [{ card: availableCards[0], index: 0 }]; // index 0 in availableCards array
+            }
+
+            if (move.action === 'play') {
+                // Map the indices back to original positions
+                const cardsToPlay = move.cards.map(cardInfo => ({
+                    card: cardInfo.card,
+                    index: availableIndices[cardInfo.index]
+                }));
+                
+                cardsToPlay.sort((a, b) => b.index - a.index);
+                
+                for (let cardInfo of cardsToPlay) {
+                    if (zone === 'hand') {
+                        player.hand.splice(cardInfo.index, 1);
+                    } else {
+                        // Face-up: mark face-down as exposed and set to null
+                        player.faceDownExposed[cardInfo.index] = true;
+                        player.faceUp[cardInfo.index] = null;
+                    }
+                }
+
+                const cards = cardsToPlay.map(c => c.card);
+                gameState.discardPile.push(...cards);
+                addToPileHistory(player.name, cards);
+
+                showMessage(`${player.name} played ${cards.length} ${cards[0].rank}(s)`, 'success');
+
+                // Check for sweep
+                if (cards[0].rank === '10') {
+                    showMessage(`${player.name} played a 10 - Sweep!`, 'success');
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    
+                    // Check for win before playing again
+                    if (checkWin(playerIndex)) {
+                        endGame(playerIndex);
+                        return;
+                    }
+                    
+                    renderGame();
+                    setTimeout(aiTurn, 1000);
+                    return;
+                }
+
+                if (checkFourOfAKind()) {
+                    showMessage(`${player.name} completed four-of-a-kind - Sweep!`, 'success');
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    
+                    // Check for win before playing again
+                    if (checkWin(playerIndex)) {
+                        endGame(playerIndex);
+                        return;
+                    }
+                    
+                    renderGame();
+                    setTimeout(aiTurn, 1000);
+                    return;
+                }
+
+                // Check for win
+                if (checkWin(playerIndex)) {
+                    endGame(playerIndex);
+                    return;
+                }
+
+                nextTurn();
+            } else {
+                // Pick up pile (only if pile is not empty)
+                if (gameState.discardPile.length === 0) {
+                    // Safety: Can't pick up empty pile, play first card instead
+                    const card = availableCards[0];
+                    const origIndex = availableIndices[0];
+                    if (zone === 'hand') {
+                        player.hand.splice(origIndex, 1);
+                    } else {
+                        player.faceDownExposed[origIndex] = true;
+                        player.faceUp[origIndex] = null;
+                    }
+                    gameState.discardPile.push(card);
+                    addToPileHistory(player.name, [card]);
+                    showMessage(`${player.name} played ${card.rank}${card.suit}`, 'success');
+                    
+                    // Check for sweep
+                    if (card.rank === '10') {
+                        showMessage(`${player.name} played a 10 - Sweep!`, 'success');
+                        gameState.discardPile = [];
+                        gameState.pileHistory = [];
+                        if (checkWin(playerIndex)) {
+                            endGame(playerIndex);
+                            return;
+                        }
+                        renderGame();
+                        setTimeout(aiTurn, 1000);
+                        return;
+                    }
+                    
+                    if (checkFourOfAKind()) {
+                        showMessage(`${player.name} completed four-of-a-kind - Sweep!`, 'success');
+                        gameState.discardPile = [];
+                        gameState.pileHistory = [];
+                        if (checkWin(playerIndex)) {
+                            endGame(playerIndex);
+                            return;
+                        }
+                        renderGame();
+                        setTimeout(aiTurn, 1000);
+                        return;
+                    }
+                    
+                    if (checkWin(playerIndex)) {
+                        endGame(playerIndex);
+                        return;
+                    }
+                } else {
+                    // Pick up OLD pile, then start NEW pile with a card
+                    const cardToPlay = availableCards[0];
+                    const origIndex = availableIndices[0];
+                    
+                    // 1. Old pile goes into hand
+                    player.hand.push(...gameState.discardPile);
+                    
+                    // 2. Clear old pile and history
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    
+                    // 3. Remove card to play
+                    if (zone === 'hand') {
+                        player.hand.splice(origIndex, 1);
+                    } else {
+                        player.faceDownExposed[origIndex] = true;
+                        player.faceUp[origIndex] = null;
+                    }
+                    
+                    // 4. Start new pile with that card
+                    gameState.discardPile.push(cardToPlay);
+                    addToPileHistory(player.name, [cardToPlay]);
+                    
+                    showMessage(`${player.name} picked up pile and played ${cardToPlay.rank}${cardToPlay.suit}`, 'error');
+                }
+                nextTurn();
+            }
+        }
+
+        function playAiFaceDown(playerIndex) {
+            const player = gameState.players[playerIndex];
+            
+            // Find exposed face-down cards
+            const exposedIndices = [];
+            player.faceDownExposed.forEach((exposed, idx) => {
+                if (exposed && player.faceDown[idx]) {
+                    exposedIndices.push(idx);
+                }
+            });
+            
+            if (exposedIndices.length === 0) {
+                // No exposed cards, shouldn't happen
+                nextTurn();
+                return;
+            }
+            
+            const index = exposedIndices[Math.floor(Math.random() * exposedIndices.length)];
+            const card = player.faceDown[index];
+            player.faceDown[index] = null;
+            player.faceDownExposed[index] = false;
+
+            const result = canPlayCards([card]);
+
+            if (result.canPlay) {
+                gameState.discardPile.push(card);
+                addToPileHistory(player.name, [card]);
+                showMessage(`${player.name} played face-down ${card.rank}${card.suit} - Success!`, 'success');
+
+                if (card.rank === '10') {
+                    showMessage(`${player.name} played a 10 - Sweep!`, 'success');
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    
+                    // Check for win before playing again
+                    if (checkWin(playerIndex)) {
+                        endGame(playerIndex);
+                        return;
+                    }
+                    
+                    renderGame();
+                    setTimeout(aiTurn, 1000);
+                    return;
+                }
+
+                if (checkFourOfAKind()) {
+                    showMessage(`${player.name} completed four-of-a-kind - Sweep!`, 'success');
+                    gameState.discardPile = [];
+                    gameState.pileHistory = [];
+                    
+                    // Check for win before playing again
+                    if (checkWin(playerIndex)) {
+                        endGame(playerIndex);
+                        return;
+                    }
+                    
+                    renderGame();
+                    setTimeout(aiTurn, 1000);
+                    return;
+                }
+
+                if (checkWin(playerIndex)) {
+                    endGame(playerIndex);
+                    return;
+                }
+
+                nextTurn();
+            } else {
+                showMessage(`${player.name} played face-down ${card.rank}${card.suit} - Too high! Picking up.`, 'error');
+                player.hand.push(card);
+                player.hand.push(...gameState.discardPile);
+                gameState.discardPile = [];
+                gameState.pileHistory = [];
+                nextTurn();
+            }
+        }
+
+        function decideAiMove(availableCards, player) {
+            const difficulty = gameState.difficulty;
+            
+            // Safety: If pile is empty, we can play any card - never try to pick up
+            const pileIsEmpty = gameState.discardPile.length === 0;
+            
+            // Group cards by rank
+            const rankGroups = {};
+            availableCards.forEach((card, index) => {
+                if (!rankGroups[card.rank]) {
+                    rankGroups[card.rank] = [];
+                }
+                rankGroups[card.rank].push({ card, index });
+            });
+
+            // Find playable ranks
+            const topCard = gameState.discardPile.length > 0 ? 
+                gameState.discardPile[gameState.discardPile.length - 1] : null;
+            
+            const playableRanks = [];
+            
+            for (let rank in rankGroups) {
+                const cards = rankGroups[rank];
+                if (!topCard || cards[0].card.rank === '10' || cards[0].card.value <= topCard.value) {
+                    playableRanks.push({
+                        rank,
+                        cards,
+                        value: cards[0].card.value,
+                        count: cards.length
+                    });
+                }
+            }
+
+            if (playableRanks.length === 0) {
+                // Must pick up or play strategically wrong card based on difficulty
+                if (difficulty === 'easy' && Math.random() < 0.3) {
+                    // Easy AI sometimes plays wrong cards
+                    const randomRank = Object.keys(rankGroups)[0];
+                    return { action: 'play', cards: rankGroups[randomRank] };
+                }
+                // Safety: Can't pick up empty pile
+                if (pileIsEmpty) {
+                    const randomRank = Object.keys(rankGroups)[0];
+                    return { action: 'play', cards: rankGroups[randomRank] };
+                }
+                return { action: 'pickup' };
+            }
+
+            // Difficulty-based strategy
+            let chosenRank;
+
+            if (difficulty === 'easy') {
+                // Play randomly from available cards
+                chosenRank = playableRanks[Math.floor(Math.random() * playableRanks.length)];
+            } else if (difficulty === 'medium') {
+                // Realistic strategy: save low cards and 10s for when stuck
+                const tens = playableRanks.find(r => r.rank === '10');
+                const pileSize = gameState.discardPile.length;
+                
+                if (tens && pileSize > 10) {
+                    // Use 10s when pile is large
+                    chosenRank = tens;
+                } else if (pileSize <= 5) {
+                    // Small/empty pile: play HIGH cards to get rid of them
+                    playableRanks.sort((a, b) => b.value - a.value);
+                    chosenRank = playableRanks[0];
+                } else {
+                    // Medium pile: prefer mid-range cards, save low cards
+                    const midRangeCards = playableRanks.filter(r => r.value >= 5 && r.value <= 9);
+                    if (midRangeCards.length > 0) {
+                        chosenRank = midRangeCards[0];
+                    } else {
+                        // No mid-range, play whatever is available
+                        chosenRank = playableRanks[0];
+                    }
+                }
+            } else { // hard
+                // Advanced strategy
+                const tens = playableRanks.find(r => r.rank === '10');
+                const pileSize = gameState.discardPile.length;
+                const lowCards = playableRanks.filter(r => r.value <= 4);
+                
+                if (tens && pileSize > 8) {
+                    // Strategic 10 use for larger piles
+                    chosenRank = tens;
+                } else if (pileSize <= 5) {
+                    // Small pile: aggressively dump high cards
+                    playableRanks.sort((a, b) => b.value - a.value);
+                    // Don't play 10s or aces/twos on small piles if we have other high cards
+                    const highCards = playableRanks.filter(r => r.value >= 7 && r.rank !== '10');
+                    if (highCards.length > 0) {
+                        chosenRank = highCards[0];
+                    } else {
+                        chosenRank = playableRanks[0];
+                    }
+                } else if (pileSize > 10 && lowCards.length === 0) {
+                    // Large pile but no low cards - might want to pick up if it has good cards
+                    // Count valuable cards in pile (10s and low cards)
+                    const valuableInPile = gameState.discardPile.filter(c => 
+                        c.rank === '10' || c.value <= 4
+                    ).length;
+                    
+                    if (valuableInPile >= 3) {
+                        // Pile has good cards, pick it up
+                        return { action: 'pickup' };
+                    }
+                    // Otherwise play highest playable card
+                    playableRanks.sort((a, b) => b.value - a.value);
+                    chosenRank = playableRanks[0];
+                } else {
+                    // Default: play mid-range cards, save low cards and 10s
+                    const midRangeCards = playableRanks.filter(r => r.value >= 6 && r.value <= 9);
+                    if (midRangeCards.length > 0) {
+                        chosenRank = midRangeCards[0];
+                    } else {
+                        chosenRank = playableRanks[0];
+                    }
+                }
+            }
+
+            return { action: 'play', cards: chosenRank.cards };
+        }
+
+        function checkWin(playerIndex) {
+            const player = gameState.players[playerIndex];
+            const faceUpRemaining = player.faceUp.filter(c => c !== null).length;
+            const faceDownRemaining = player.faceDown.filter(c => c !== null).length;
+            return player.hand.length === 0 && faceUpRemaining === 0 && faceDownRemaining === 0;
+        }
+
+        function endGame(winnerIndex) {
+            const winner = gameState.players[winnerIndex];
+            
+            // Store winner index for next game's starting player
+            lastWinnerIndex = winnerIndex;
+            
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('endScreen').style.display = 'block';
+
+            document.getElementById('winnerText').textContent = 
+                winner.isHuman ? 'You Won! 🎉' : `${winner.name} Wins!`;
+
+            const resultsArea = document.getElementById('resultsArea');
+            resultsArea.innerHTML = '<h3>Final Standings</h3>';
+            
+            // Calculate scores and update cumulative
+            gameState.players.forEach((player, index) => {
+                const allCards = [
+                    ...player.hand, 
+                    ...player.faceUp.filter(c => c !== null), 
+                    ...player.faceDown.filter(c => c !== null)
+                ];
+                const score = calculateHandScore(allCards);
+                
+                // Update cumulative scores
+                if (!cumulativeScores[player.name]) {
+                    cumulativeScores[player.name] = { total: 0, games: 0, wins: 0 };
+                }
+                cumulativeScores[player.name].total += score;
+                cumulativeScores[player.name].games += 1;
+                
+                // Track wins
+                if (index === winnerIndex) {
+                    cumulativeScores[player.name].wins += 1;
+                }
+                
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+                resultItem.innerHTML = `
+                    <span>${index === winnerIndex ? '🏆 ' : ''}${player.name}</span>
+                    <span>${score} points (${allCards.length} cards)</span>
+                `;
+                resultsArea.appendChild(resultItem);
+            });
+            
+            // Save cumulative scores
+            localStorage.setItem('tensGameScores', JSON.stringify(cumulativeScores));
+            
+            // Display cumulative scores
+            const cumulativeDiv = document.createElement('div');
+            cumulativeDiv.style.marginTop = '20px';
+            cumulativeDiv.innerHTML = '<h3>Cumulative Scores</h3>';
+            
+            const sortedPlayers = Object.entries(cumulativeScores)
+                .sort((a, b) => a[1].total - b[1].total);
+            
+            sortedPlayers.forEach(([name, data]) => {
+                const avgScore = (data.total / data.games).toFixed(1);
+                const winPct = ((data.wins / data.games) * 100).toFixed(1);
+                const cumulativeItem = document.createElement('div');
+                cumulativeItem.className = 'result-item';
+                cumulativeItem.innerHTML = `
+                    <span><strong>${name}</strong></span>
+                    <span>${data.total} pts (${data.games} games, ${avgScore} avg) | ${data.wins} wins (${winPct}%)</span>
+                `;
+                cumulativeDiv.appendChild(cumulativeItem);
+            });
+            
+            resultsArea.appendChild(cumulativeDiv);
+
+            // Show feedback if enabled
+            if (gameState.enableFeedback && winner.isHuman) {
+                showFeedback();
+            } else if (gameState.enableFeedback) {
+                showLossFeedback();
+            }
+        }
+
+        function showFeedback() {
+            const feedbackArea = document.getElementById('feedbackArea');
+            const feedbackContent = document.getElementById('feedbackContent');
+            feedbackArea.classList.remove('hidden');
+            
+            const stats = gameState.playerStats;
+            let feedback = [];
+
+            // Analyze performance
+            const pickupRate = stats.pilesPickedUp / stats.turnsPlayed;
+            const sweepRate = stats.sweepsPerformed / stats.turnsPlayed;
+
+            feedback.push(`<div class="feedback-item">
+                <strong>Turns Played:</strong> ${stats.turnsPlayed}<br>
+                <strong>Piles Picked Up:</strong> ${stats.pilesPickedUp} (${(pickupRate * 100).toFixed(1)}% of turns)<br>
+                <strong>Sweeps Performed:</strong> ${stats.sweepsPerformed}<br>
+                <strong>10s Played:</strong> ${stats.tensPlayed}
+            </div>`);
+
+            if (stats.faceDownSuccess + stats.faceDownFail > 0) {
+                const faceDownSuccessRate = stats.faceDownSuccess / (stats.faceDownSuccess + stats.faceDownFail);
+                feedback.push(`<div class="feedback-item">
+                    <strong>Face-Down Success Rate:</strong> ${(faceDownSuccessRate * 100).toFixed(1)}%<br>
+                    (${stats.faceDownSuccess} successful, ${stats.faceDownFail} failed)
+                </div>`);
+            }
+
+            if (pickupRate > 0.4) {
+                feedback.push(`<div class="feedback-item">
+                    💡 <strong>Tip:</strong> You picked up the pile quite often (${(pickupRate * 100).toFixed(0)}% of turns). 
+                    Try to hold onto low cards (A-4) and 10s for difficult situations.
+                </div>`);
+            }
+
+            if (stats.tensPlayed === 0 && stats.turnsPlayed > 10) {
+                feedback.push(`<div class="feedback-item">
+                    💡 <strong>Tip:</strong> You didn't play any 10s this game. Remember, 10s are powerful - 
+                    they sweep the pile and let you play again, even when the top card is high.
+                </div>`);
+            }
+
+            if (sweepRate < 0.1 && stats.turnsPlayed > 15) {
+                feedback.push(`<div class="feedback-item">
+                    💡 <strong>Tip:</strong> Try to create opportunities for sweeps. Play multiples of the same rank 
+                    when possible to set up four-of-a-kind sweeps.
+                </div>`);
+            }
+
+            if (stats.faceDownFail > stats.faceDownSuccess) {
+                feedback.push(`<div class="feedback-item">
+                    💡 <strong>Tip:</strong> Consider playing face-down cards right after a sweep (when pile is empty) 
+                    or when the top card is high (Q, K) - you're more likely to have a playable card.
+                </div>`);
+            }
+
+            feedbackContent.innerHTML = feedback.join('');
+        }
+
+        function showLossFeedback() {
+            const feedbackArea = document.getElementById('feedbackArea');
+            const feedbackContent = document.getElementById('feedbackContent');
+            feedbackArea.classList.remove('hidden');
+
+            const stats = gameState.playerStats;
+            let feedback = [];
+
+            feedback.push(`<div class="feedback-item">
+                <strong>Your Performance:</strong><br>
+                Turns: ${stats.turnsPlayed} | Pickups: ${stats.pilesPickedUp} | Sweeps: ${stats.sweepsPerformed}
+            </div>`);
+
+            feedback.push(`<div class="feedback-item">
+                💡 <strong>Strategy Tips:</strong><br>
+                • Save 10s and low cards (A-4) for when you're stuck<br>
+                • Pick up small piles to gain low cards and 10s<br>
+                • Play face-down cards after sweeps or when top card is high<br>
+                • Try to set up four-of-a-kind sweeps by playing multiples
+            </div>`);
+
+            feedbackContent.innerHTML = feedback.join('');
+        }
+
+        function showMessage(text, type = 'info') {
+            const messageArea = document.getElementById('messageArea');
+            messageArea.innerHTML = `<div class="message ${type}">${text}</div>`;
+            setTimeout(() => {
+                messageArea.innerHTML = '';
+            }, 3000);
+        }
+
+        function showSetup() {
+            document.getElementById('setupScreen').style.display = 'block';
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('endScreen').style.display = 'none';
+            displayCumulativeScores();
+        }
+
+        function displayCumulativeScores() {
+            const container = document.getElementById('cumulativeScoresDisplay');
+            
+            if (Object.keys(cumulativeScores).length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            container.innerHTML = '<h3 style="color: #667eea; margin-bottom: 15px;">📊 Cumulative Scores</h3>';
+            
+            const scoresDiv = document.createElement('div');
+            scoresDiv.style.background = '#f8f9fa';
+            scoresDiv.style.padding = '20px';
+            scoresDiv.style.borderRadius = '12px';
+            
+            const sortedPlayers = Object.entries(cumulativeScores)
+                .sort((a, b) => a[1].total - b[1].total);
+            
+            sortedPlayers.forEach(([name, data], index) => {
+                const avgScore = (data.total / data.games).toFixed(1);
+                const wins = data.wins || 0;
+                const winPct = ((wins / data.games) * 100).toFixed(1);
+                const scoreItem = document.createElement('div');
+                scoreItem.style.padding = '10px';
+                scoreItem.style.margin = '8px 0';
+                scoreItem.style.background = 'white';
+                scoreItem.style.borderRadius = '8px';
+                scoreItem.style.display = 'flex';
+                scoreItem.style.justifyContent = 'space-between';
+                scoreItem.style.alignItems = 'center';
+                scoreItem.innerHTML = `
+                    <span><strong>${index === 0 ? '🥇 ' : index === 1 ? '🥈 ' : index === 2 ? '🥉 ' : ''}${name}</strong></span>
+                    <span style="color: #666;">${data.total} pts (${data.games} games, ${avgScore} avg) | ${wins} wins (${winPct}%)</span>
+                `;
+                scoresDiv.appendChild(scoreItem);
+            });
+            
+            container.appendChild(scoresDiv);
+        }
+
+        function resetScores() {
+            if (confirm('Are you sure you want to reset all cumulative scores?')) {
+                cumulativeScores = {};
+                lastWinnerIndex = null;
+                localStorage.removeItem('tensGameScores');
+                displayCumulativeScores();
+                showMessage('All scores have been reset!', 'success');
+            }
+        }
+
+        // Initialize
+        showSetup();
+        displayCumulativeScores();
+    </script>
+</body>
+</html>
